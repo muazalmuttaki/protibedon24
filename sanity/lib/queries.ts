@@ -1,12 +1,45 @@
 import { client } from './client';
 import { categories } from '@/data/news';
 
+export interface GalleryImage {
+  url: string;
+  caption: string;
+  credit: string;
+}
+
+export interface RichTextSpan {
+  _key?: string;
+  _type: 'span';
+  text?: string;
+  marks?: string[];
+}
+
+export interface RichTextMarkDef {
+  _key: string;
+  _type: string;
+  href?: string;
+}
+
+export interface RichTextBlock {
+  _key?: string;
+  _type: 'block' | 'image';
+  style?: string;
+  listItem?: 'bullet' | 'number';
+  children?: RichTextSpan[];
+  markDefs?: RichTextMarkDef[];
+  url?: string;
+  caption?: string;
+  credit?: string;
+}
+
 export interface NewsItem {
   id: string;
   slug: string;
   title: string;
   summary: string;
   content: string[];
+  richBody: RichTextBlock[];
+  gallery: GalleryImage[];
   category: string;
   categorySlug: string;
   image: string;
@@ -14,8 +47,15 @@ export interface NewsItem {
   author: string;
   location: string;
   publishedAt: string;
+  publishedAtIso: string;
   isLead?: boolean;
   isBreaking?: boolean;
+}
+
+interface SanityGalleryRaw {
+  url?: string;
+  caption?: string;
+  credit?: string;
 }
 
 interface SanityNewsRaw {
@@ -27,6 +67,8 @@ interface SanityNewsRaw {
   imageCaption?: string;
   summary?: string;
   body?: string;
+  richBody?: RichTextBlock[];
+  gallery?: SanityGalleryRaw[];
   author?: string;
   location?: string;
   isLead?: boolean;
@@ -57,6 +99,12 @@ function formatBanglaDate(dateStr?: string): string {
   }).format(date);
 }
 
+function getIsoDate(dateStr?: string): string {
+  if (!dateStr) return new Date().toISOString();
+  const date = new Date(dateStr);
+  return isNaN(date.getTime()) ? new Date().toISOString() : date.toISOString();
+}
+
 function mapSanityNews(item: SanityNewsRaw): NewsItem {
   const paragraphs = item.body
     ? item.body
@@ -65,19 +113,35 @@ function mapSanityNews(item: SanityNewsRaw): NewsItem {
         .filter(Boolean)
     : [];
 
+  const gallery: GalleryImage[] = Array.isArray(item.gallery)
+    ? item.gallery
+        .filter((img): img is SanityGalleryRaw & { url: string } => Boolean(img?.url))
+        .map((img) => ({
+          url: img.url,
+          caption: img.caption || '',
+          credit: img.credit || '',
+        }))
+    : [];
+
+  const richBody: RichTextBlock[] = Array.isArray(item.richBody) ? item.richBody : [];
+  const rawDate = item.publishedAt || item._createdAt;
+
   return {
     id: item._id,
     slug: item.slug || item._id,
     title: item.title || 'শিরোনামহীন সংবাদ',
     summary: item.summary || '',
     content: paragraphs.length > 0 ? paragraphs : [item.summary || ''],
+    richBody,
+    gallery,
     category: getCategoryName(item.category),
     categorySlug: item.category || 'national',
     image: item.image || FALLBACK_IMAGE,
     imageCaption: item.imageCaption || item.title || '',
     author: item.author || 'নিজস্ব প্রতিবেদক',
     location: item.location || 'ঢাকা',
-    publishedAt: formatBanglaDate(item.publishedAt || item._createdAt),
+    publishedAt: formatBanglaDate(rawDate),
+    publishedAtIso: getIsoDate(rawDate),
     isLead: Boolean(item.isLead),
     isBreaking: Boolean(item.isBreaking),
   };
@@ -92,6 +156,21 @@ const NEWS_FIELDS = `{
   imageCaption,
   summary,
   body,
+  richBody[]{
+    ...,
+    _type == "image" => {
+      _key,
+      _type,
+      "url": asset->url,
+      caption,
+      credit
+    }
+  },
+  gallery[]{
+    "url": asset->url,
+    caption,
+    credit
+  },
   author,
   location,
   isLead,

@@ -1,4 +1,12 @@
 import { defineField, defineType } from 'sanity';
+import { categories } from '@/data/news';
+
+const categoryOptions = categories
+  .filter((cat) => cat.slug !== 'latest')
+  .map((cat) => ({
+    title: cat.name,
+    value: cat.slug,
+  }));
 
 export const newsType = defineType({
   name: 'news',
@@ -9,62 +17,125 @@ export const newsType = defineType({
       name: 'title',
       title: 'শিরোনাম',
       type: 'string',
-      validation: (rule) => rule.required(),
+      validation: (rule) => rule.required().error('সংবাদের শিরোনাম দেওয়া আবশ্যক'),
     }),
     defineField({
       name: 'slug',
-      title: 'লিংক স্লাগ (ইংরেজিতে লিখুন, যেমন: dhaka-metro-update)',
+      title: 'স্লাগ (URL লিংক)',
       type: 'slug',
       options: {
         source: 'title',
         maxLength: 96,
       },
-      validation: (rule) => rule.required(),
+      validation: (rule) => rule.required().error('Generate বাটনে ক্লিক করে স্লাগ তৈরি করুন'),
     }),
     defineField({
       name: 'category',
       title: 'বিভাগ',
       type: 'string',
       options: {
-        list: [
-          { title: 'জাতীয়', value: 'national' },
-          { title: 'রাজনীতি', value: 'politics' },
-          { title: 'সারাদেশ', value: 'country' },
-          { title: 'অর্থনীতি', value: 'economy' },
-          { title: 'খেলা', value: 'sports' },
-          { title: 'বিনোদন', value: 'entertainment' },
-          { title: 'প্রযুক্তি', value: 'tech' },
-          { title: 'ছবিঘর', value: 'photos' },
-        ],
+        list: categoryOptions,
       },
-      validation: (rule) => rule.required(),
+      initialValue: 'national',
+      validation: (rule) => rule.required().error('একটি বিভাগ নির্বাচন করুন'),
     }),
     defineField({
       name: 'mainImage',
       title: 'মূল ছবি',
       type: 'image',
-      options: { hotspot: true },
-      validation: (rule) => rule.required(),
+      options: {
+        hotspot: true,
+      },
     }),
     defineField({
       name: 'imageCaption',
-      title: 'ছবির ক্যাপশন ও ক্রেডিট',
+      title: 'মূল ছবির ক্যাপশন ও ক্রেডিট',
       type: 'string',
+      placeholder: 'যেমন: রাজধানীর একটি দৃশ্য | ছবি: নিজস্ব প্রতিবেদক',
     }),
     defineField({
       name: 'summary',
-      title: 'সংক্ষিপ্ত বিবরণ (লিড)',
+      title: 'সংক্ষিপ্ত সারসংক্ষেপ',
       type: 'text',
       rows: 3,
-      validation: (rule) => rule.required(),
+    }),
+    defineField({
+      name: 'richBody',
+      title: 'বিস্তারিত সংবাদ (রিচ টেক্সট এডিটর)',
+      description: 'বোল্ড, উপ-শিরোনাম, উদ্ধৃতি ও লেখার মাঝখানে ছবি যুক্ত করতে এটি ব্যবহার করুন।',
+      type: 'array',
+      of: [
+        {
+          type: 'block',
+          styles: [
+            { title: 'সাধারণ অনুচ্ছেদ', value: 'normal' },
+            { title: 'উপ-শিরোনাম (বড়)', value: 'h2' },
+            { title: 'উপ-শিরোনাম (ছোট)', value: 'h3' },
+            { title: 'উদ্ধৃতি (Quote)', value: 'blockquote' },
+          ],
+          lists: [
+            { title: 'বুলেট তালিকা', value: 'bullet' },
+            { title: 'নম্বর তালিকা', value: 'number' },
+          ],
+          marks: {
+            decorators: [
+              { title: 'বোল্ড', value: 'strong' },
+              { title: 'ইটালিক', value: 'em' },
+              { title: 'আন্ডারলাইন', value: 'underline' },
+            ],
+          },
+        },
+        {
+          type: 'image',
+          title: 'ভেতরের ছবি',
+          options: { hotspot: true },
+          fields: [
+            {
+              name: 'caption',
+              title: 'ছবির ক্যাপশন',
+              type: 'string',
+            },
+            {
+              name: 'credit',
+              title: 'ফটো ক্রেডিট',
+              type: 'string',
+              placeholder: 'যেমন: ছবি: নিজস্ব প্রতিবেদক',
+            },
+          ],
+        },
+      ],
     }),
     defineField({
       name: 'body',
-      title: 'বিস্তারিত খবর',
+      title: 'সাধারণ বিস্তারিত লেখা (পুরোনো খবরের জন্য)',
+      description: 'ওপরের রিচ টেক্সট এডিটরে লিখলে এখানে লেখার প্রয়োজন নেই।',
       type: 'text',
-      rows: 10,
-      description: 'প্রতিটি প্যারাগ্রাফের পর একটি করে খালি লাইন দিন',
-      validation: (rule) => rule.required(),
+      rows: 6,
+    }),
+    defineField({
+      name: 'gallery',
+      title: 'ছবিঘর / ফটো স্টোরি গ্যালারি (একাধিক ছবি)',
+      description: 'একটি খবরে বা ফটো স্টোরিতে একাধিক ছবি যোগ করতে এখানে আপলোড করুন।',
+      type: 'array',
+      of: [
+        {
+          type: 'image',
+          options: { hotspot: true },
+          fields: [
+            {
+              name: 'caption',
+              title: 'ছবির ক্যাপশন',
+              type: 'string',
+            },
+            {
+              name: 'credit',
+              title: 'ফটো ক্রেডিট',
+              type: 'string',
+              placeholder: 'যেমন: ছবি: নিজস্ব প্রতিবেদক',
+            },
+          ],
+        },
+      ],
     }),
     defineField({
       name: 'author',
@@ -74,21 +145,9 @@ export const newsType = defineType({
     }),
     defineField({
       name: 'location',
-      title: 'এলাকা',
+      title: 'স্থান',
       type: 'string',
       initialValue: 'ঢাকা',
-    }),
-    defineField({
-      name: 'isLead',
-      title: 'মেইন লিড নিউজ?',
-      type: 'boolean',
-      initialValue: false,
-    }),
-    defineField({
-      name: 'isBreaking',
-      title: 'ব্রেকিং নিউজ টিকারে দেখাবে?',
-      type: 'boolean',
-      initialValue: false,
     }),
     defineField({
       name: 'publishedAt',
@@ -96,5 +155,28 @@ export const newsType = defineType({
       type: 'datetime',
       initialValue: () => new Date().toISOString(),
     }),
+    defineField({
+      name: 'isLead',
+      title: 'লিড নিউজ হিসেবে দেখান',
+      type: 'boolean',
+      initialValue: false,
+    }),
+    defineField({
+      name: 'isBreaking',
+      title: 'ব্রেকিং নিউজ টিকারে দেখান',
+      type: 'boolean',
+      initialValue: false,
+    }),
   ],
+  preview: {
+    select: {
+      title: 'title',
+      subtitle: 'author',
+      media: 'mainImage',
+    },
+  },
 });
+
+export const newsTypes = newsType;
+export const news = newsType;
+export default newsType;

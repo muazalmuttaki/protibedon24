@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ChevronRight, Clock, MapPin, User } from 'lucide-react';
+import ArticleReader from '@/components/ArticleReader';
 import LatestPopularTabs from '@/components/LatestPopularTabs';
 import ShareButtons from '@/components/ShareButtons';
 import { getAllNews, getNewsBySlug } from '@/sanity/lib/queries';
@@ -46,8 +47,16 @@ export default async function NewsDetailPage({ params }: PageProps) {
   return (
     <div className="bg-white">
       <div className="max-w-7xl mx-auto px-4 py-6 sm:py-8">
+        {/* শুধু প্রিন্টের সময় দেখাবে এমন মাস্টহেড */}
+        <div className="hidden print:flex items-baseline justify-between border-b-2 border-gray-900 pb-3 mb-6">
+          <span className="text-3xl font-bold text-gray-900">
+            প্রতিবেদন<span className="text-red-600">২৪</span>
+          </span>
+          <span className="text-xs text-gray-600">সত্য ও বস্তুনিষ্ঠ সংবাদ • protibedon24.vercel.app</span>
+        </div>
+
         {/* ব্রেডক্রাম্ব */}
-        <nav className="flex items-center gap-1.5 text-sm text-gray-500 mb-6">
+        <nav className="flex items-center gap-1.5 text-sm text-gray-500 mb-6 print:hidden">
           <Link href="/" className="hover:text-red-600 transition-colors">
             প্রচ্ছদ
           </Link>
@@ -62,7 +71,7 @@ export default async function NewsDetailPage({ params }: PageProps) {
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10">
           {/* মূল খবর অংশ */}
-          <article className="lg:col-span-8">
+          <article className="lg:col-span-8 print:col-span-12">
             <h1 className="text-2xl sm:text-4xl font-bold text-gray-900 leading-snug">
               {news.title}
             </h1>
@@ -84,41 +93,16 @@ export default async function NewsDetailPage({ params }: PageProps) {
                 </span>
               </div>
 
-              <ShareButtons title={news.title} />
-            </div>
-
-            {/* মূল ছবি ও ক্যাপশন */}
-            <figure className="my-6">
-              <div className="overflow-hidden rounded-xl bg-gray-100 aspect-[16/9]">
-                <img
-                  src={news.image}
-                  alt={news.title}
-                  className="w-full h-full object-cover"
-                />
+              <div className="print:hidden">
+                <ShareButtons title={news.title} />
               </div>
-              {news.imageCaption && (
-                <figcaption className="mt-2.5 text-sm text-gray-500 border-b border-gray-100 pb-2.5">
-                  {news.imageCaption}
-                </figcaption>
-              )}
-            </figure>
-
-            {/* সারসংক্ষেপ হাইলাইট */}
-            {news.summary && (
-              <p className="text-lg sm:text-xl font-semibold text-gray-800 leading-relaxed bg-gray-50 border-l-4 border-red-600 p-4 rounded-r-lg mb-6">
-                {news.summary}
-              </p>
-            )}
-
-            {/* বিস্তারিত অনুচ্ছেদ */}
-            <div className="space-y-5 text-[17px] sm:text-lg text-gray-800 leading-8">
-              {news.content.map((paragraph, index) => (
-                <p key={index}>{paragraph}</p>
-              ))}
             </div>
+
+            {/* পঠন সময়, ফন্ট সাইজ কন্ট্রোল, প্রিন্ট ও মূল সংবাদ */}
+            <ArticleReader news={news} />
 
             {/* নিচের শেয়ার বার */}
-            <div className="mt-10 pt-5 border-t border-gray-200 flex flex-wrap items-center justify-between gap-4">
+            <div className="mt-10 pt-5 border-t border-gray-200 flex flex-wrap items-center justify-between gap-4 print:hidden">
               <div className="flex items-center gap-2">
                 <span className="text-sm text-gray-500">বিষয়:</span>
                 <Link
@@ -133,7 +117,7 @@ export default async function NewsDetailPage({ params }: PageProps) {
 
             {/* সম্পর্কিত খবর */}
             {relatedNews.length > 0 && (
-              <section className="mt-12 pt-8 border-t border-gray-200">
+              <section className="mt-12 pt-8 border-t border-gray-200 print:hidden">
                 <h2 className="text-xl font-bold text-gray-900 border-l-4 border-red-600 pl-3 mb-6">
                   আরও পড়ুন
                 </h2>
@@ -167,7 +151,7 @@ export default async function NewsDetailPage({ params }: PageProps) {
           </article>
 
           {/* ডান সাইডবার */}
-          <div className="lg:col-span-4 space-y-6">
+          <div className="lg:col-span-4 space-y-6 print:hidden">
             <LatestPopularTabs
               latestNews={allNews.slice(0, 8)}
               popularNews={allNews.slice(0, 8)}

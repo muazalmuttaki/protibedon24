@@ -27,3 +27,10 @@
 .animate-marquee:hover {
   animation-play-state: paused;
 }
+
+@media print {
+  header,
+  footer {
+    display: none !important;
+  }
+}
