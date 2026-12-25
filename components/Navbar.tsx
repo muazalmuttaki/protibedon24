@@ -1,137 +1,149 @@
 'use client';
 
-import { useState, useEffect, FormEvent } from 'react';
+import { FormEvent, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { Menu, X, Search, Calendar, ChevronRight } from 'lucide-react';
+import { Calendar, Menu, Search, X } from 'lucide-react';
 import { categories } from '@/data/news';
+
+function getTodayBanglaDate(): string {
+  return new Intl.DateTimeFormat('bn-BD', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'Asia/Dhaka',
+  }).format(new Date());
+}
 
 export default function Navbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [searchOpen, setSearchOpen] = useState(false);
+  const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
-  const [todayDate, setTodayDate] = useState('');
 
   const pathname = usePathname();
   const router = useRouter();
 
-  useEffect(() => {
-    const formatted = new Intl.DateTimeFormat('bn-BD', {
-      weekday: 'long',
-      day: 'numeric',
-      month: 'long',
-      year: 'numeric',
-    }).format(new Date());
-    setTodayDate(formatted);
-  }, []);
+  const todayDate = getTodayBanglaDate();
 
-  const handleSearchSubmit = (e: FormEvent) => {
+  const handleSearch = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!searchQuery.trim()) return;
-    router.push(`/search?q=${encodeURIComponent(searchQuery.trim())}`);
-    setSearchOpen(false);
+    const trimmed = searchQuery.trim();
+    if (!trimmed) return;
+
+    setMobileSearchOpen(false);
     setMobileMenuOpen(false);
+    router.push(`/search?q=${encodeURIComponent(trimmed)}`);
   };
 
-  if (pathname.startsWith('/studio')) return null;
-
   return (
-    <header className="sticky top-0 z-50 bg-white border-b border-gray-200">
-      {/* টপ ইউটিলিটি বার */}
-      <div className="bg-gray-50 border-b border-gray-100">
-        <div className="max-w-7xl mx-auto px-4 h-9 flex items-center justify-between text-xs sm:text-sm text-gray-600">
-          <div className="flex items-center gap-1.5">
-            <Calendar className="w-3.5 h-3.5 text-gray-400" />
-            <span>{todayDate || 'ঢাকা, বাংলাদেশ'}</span>
-          </div>
-          <div className="hidden sm:flex items-center gap-4">
-            <Link
-              href="/category/latest"
-              className="flex items-center gap-1.5 font-medium text-gray-700 hover:text-red-600"
+    <header className="bg-white border-b border-gray-200 sticky top-0 z-40 print:hidden">
+      {/* মূল হেডার অংশ (বামে তারিখ, ঠিক মাঝখানে লোগো, ডানে সার্চ) */}
+      <div className="max-w-7xl mx-auto px-4 py-3 sm:py-4">
+        <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+          {/* বাম কলাম: মোবাইলে মেনু বাটন, ডেস্কটপে আজকের তারিখ */}
+          <div className="flex items-center justify-start">
+            <button
+              type="button"
+              onClick={() => {
+                setMobileMenuOpen((prev) => !prev);
+                setMobileSearchOpen(false);
+              }}
+              aria-label="মেনু"
+              className="lg:hidden p-2 -ml-2 rounded-lg text-gray-700 hover:bg-gray-100 transition-colors cursor-pointer"
             >
-              <span className="w-2 h-2 rounded-full bg-red-600 animate-pulse" />
-              সর্বশেষ আপডেট
-            </Link>
-            <span className="text-gray-300">|</span>
-            <Link href="/category/photos" className="hover:text-red-600 transition-colors">
-              ছবিঘর
-            </Link>
+              {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+            </button>
+
+            <div className="hidden lg:flex items-center gap-1.5 text-sm text-gray-600">
+              <Calendar className="w-4 h-4 text-red-600 shrink-0" />
+              <span suppressHydrationWarning>{todayDate}</span>
+            </div>
           </div>
-        </div>
-      </div>
 
-      {/* মেইন লোগো ও সার্চ বার */}
-      <div className="max-w-7xl mx-auto px-4 py-3.5 flex items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <button
-            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            aria-label="মেনু"
-            className="lg:hidden p-2 -ml-2 rounded-lg text-gray-700 hover:bg-gray-100 transition-colors"
-          >
-            {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
-          </button>
-
-          <Link href="/" className="flex items-baseline gap-1">
-            <span className="text-2xl sm:text-3xl font-bold tracking-tight text-gray-900">
+          {/* মাঝের কলাম: একদম মাঝ বরাবর লোগো */}
+          <div className="flex flex-col items-center justify-center text-center">
+            <Link
+              href="/"
+              className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-gray-900 leading-none whitespace-nowrap"
+            >
               প্রতিবেদন<span className="text-red-600">২৪</span>
-            </span>
-            <span className="hidden sm:inline-block text-xs font-medium text-gray-400 border-l border-gray-200 pl-2 ml-1">
+            </Link>
+            <span className="hidden sm:block mt-1 text-[11px] text-gray-500 tracking-wide">
               সত্য ও বস্তুনিষ্ঠ সংবাদ
             </span>
-          </Link>
+          </div>
+
+          {/* ডান কলাম: ডেস্কটপে সার্চ বার, মোবাইলে সার্চ বাটন */}
+          <div className="flex items-center justify-end">
+            <form onSubmit={handleSearch} className="hidden lg:flex items-center w-full max-w-[240px]">
+              <div className="relative w-full">
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="খবর খুঁজুন..."
+                  className="w-full pl-3.5 pr-9 py-1.5 text-sm bg-gray-50 border border-gray-200 rounded-full text-gray-800 placeholder-gray-400 focus:outline-none focus:bg-white focus:border-red-500 transition-colors"
+                />
+                <button
+                  type="submit"
+                  aria-label="খুঁজুন"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-red-600 transition-colors cursor-pointer"
+                >
+                  <Search className="w-4 h-4" />
+                </button>
+              </div>
+            </form>
+
+            <button
+              type="button"
+              onClick={() => {
+                setMobileSearchOpen((prev) => !prev);
+                setMobileMenuOpen(false);
+              }}
+              aria-label="খবর খুঁজুন"
+              className="lg:hidden p-2 -mr-2 rounded-lg text-gray-700 hover:bg-gray-100 transition-colors cursor-pointer"
+            >
+              {mobileSearchOpen ? <X className="w-5 h-5" /> : <Search className="w-5 h-5" />}
+            </button>
+          </div>
         </div>
 
-        {/* ডান পাশে সার্চ */}
-        <div className="flex items-center gap-2">
-          {searchOpen ? (
-            <form
-              onSubmit={handleSearchSubmit}
-              className="flex items-center bg-gray-50 border border-gray-300 rounded-full px-3 py-1.5 w-48 sm:w-64"
-            >
-              <Search className="w-4 h-4 text-gray-400 mr-2 shrink-0" />
+        {/* মোবাইল সার্চ বক্স */}
+        {mobileSearchOpen && (
+          <form onSubmit={handleSearch} className="lg:hidden mt-3 pt-3 border-t border-gray-100">
+            <div className="relative">
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="খবর খুঁজুন..."
                 autoFocus
-                className="bg-transparent text-sm text-gray-800 outline-none w-full"
+                className="w-full pl-4 pr-10 py-2 text-sm bg-gray-50 border border-gray-200 rounded-lg text-gray-800 placeholder-gray-400 focus:outline-none focus:bg-white focus:border-red-500"
               />
               <button
-                type="button"
-                onClick={() => {
-                  setSearchOpen(false);
-                  setSearchQuery('');
-                }}
-                className="text-gray-400 hover:text-gray-700 ml-1"
+                type="submit"
+                aria-label="খুঁজুন"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-red-600 cursor-pointer"
               >
-                <X className="w-4 h-4" />
+                <Search className="w-4 h-4" />
               </button>
-            </form>
-          ) : (
-            <button
-              onClick={() => setSearchOpen(true)}
-              aria-label="খুঁজুন"
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-gray-200 text-sm text-gray-600 hover:border-gray-400 hover:text-gray-900 transition-colors"
-            >
-              <Search className="w-4 h-4" />
-              <span className="hidden sm:inline">খুঁজুন</span>
-            </button>
-          )}
-        </div>
+            </div>
+          </form>
+        )}
       </div>
 
-      {/* ডেস্কটপ ক্যাটাগরি নেভিগেশন */}
+      {/* ডেস্কটপ নেভিগেশন বার (মাঝ বরাবর সাজানো বিভাগসমূহ) */}
       <nav className="hidden lg:block border-t border-gray-100 bg-white">
         <div className="max-w-7xl mx-auto px-4">
-          <ul className="flex items-center gap-1 overflow-x-auto">
+          <ul className="flex items-center justify-center gap-1 overflow-x-auto">
             <li>
               <Link
                 href="/"
-                className={`inline-block px-3.5 py-2.5 text-[15px] font-semibold transition-colors border-b-2 ${
+                className={`block px-3.5 py-2.5 text-sm font-semibold border-b-2 transition-colors whitespace-nowrap ${
                   pathname === '/'
                     ? 'text-red-600 border-red-600'
-                    : 'text-gray-700 border-transparent hover:text-red-600 hover:border-red-600'
+                    : 'text-gray-700 border-transparent hover:text-red-600'
                 }`}
               >
                 প্রচ্ছদ
@@ -143,10 +155,10 @@ export default function Navbar() {
                 <li key={cat.slug}>
                   <Link
                     href={`/category/${cat.slug}`}
-                    className={`inline-block px-3.5 py-2.5 text-[15px] font-semibold transition-colors border-b-2 ${
+                    className={`block px-3.5 py-2.5 text-sm font-semibold border-b-2 transition-colors whitespace-nowrap ${
                       isActive
                         ? 'text-red-600 border-red-600'
-                        : 'text-gray-700 border-transparent hover:text-red-600 hover:border-red-600'
+                        : 'text-gray-700 border-transparent hover:text-red-600'
                     }`}
                   >
                     {cat.name}
@@ -160,32 +172,46 @@ export default function Navbar() {
 
       {/* মোবাইল ড্রপডাউন মেনু */}
       {mobileMenuOpen && (
-        <div className="lg:hidden bg-white border-t border-gray-200 shadow-lg">
-          <ul className="divide-y divide-gray-100 px-4 py-2">
+        <nav className="lg:hidden border-t border-gray-100 bg-white px-4 py-3 shadow-md">
+          <div className="flex items-center gap-1.5 text-xs text-gray-500 pb-2.5 mb-2.5 border-b border-gray-100">
+            <Calendar className="w-3.5 h-3.5 text-red-600 shrink-0" />
+            <span suppressHydrationWarning>{todayDate}</span>
+          </div>
+
+          <ul className="grid grid-cols-2 gap-1.5">
             <li>
               <Link
                 href="/"
                 onClick={() => setMobileMenuOpen(false)}
-                className="flex items-center justify-between py-3 text-base font-medium text-gray-800 hover:text-red-600"
+                className={`block px-3 py-2 rounded-lg text-sm font-semibold transition-colors ${
+                  pathname === '/'
+                    ? 'bg-red-50 text-red-600'
+                    : 'text-gray-700 hover:bg-gray-50 hover:text-red-600'
+                }`}
               >
-                <span>প্রচ্ছদ</span>
-                <ChevronRight className="w-4 h-4 text-gray-400" />
+                প্রচ্ছদ
               </Link>
             </li>
-            {categories.map((cat) => (
-              <li key={cat.slug}>
-                <Link
-                  href={`/category/${cat.slug}`}
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="flex items-center justify-between py-3 text-base font-medium text-gray-800 hover:text-red-600"
-                >
-                  <span>{cat.name}</span>
-                  <ChevronRight className="w-4 h-4 text-gray-400" />
-                </Link>
-              </li>
-            ))}
+            {categories.map((cat) => {
+              const isActive = pathname === `/category/${cat.slug}`;
+              return (
+                <li key={cat.slug}>
+                  <Link
+                    href={`/category/${cat.slug}`}
+                    onClick={() => setMobileMenuOpen(false)}
+                    className={`block px-3 py-2 rounded-lg text-sm font-semibold transition-colors ${
+                      isActive
+                        ? 'bg-red-50 text-red-600'
+                        : 'text-gray-700 hover:bg-gray-50 hover:text-red-600'
+                    }`}
+                  >
+                    {cat.name}
+                  </Link>
+                </li>
+              );
+            })}
           </ul>
-        </div>
+        </nav>
       )}
     </header>
   );
