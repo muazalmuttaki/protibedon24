@@ -24,6 +24,11 @@ export default function Navbar() {
   const pathname = usePathname();
   const router = useRouter();
 
+  // স্টুডিও পেজে ওয়েবসাইটের হেডার লুকিয়ে রাখা (যাতে স্টুডিও ফুল-স্ক্রিন পায়)
+  if (pathname?.startsWith('/studio')) {
+    return null;
+  }
+
   const todayDate = getTodayBanglaDate();
 
   const handleSearch = (e: FormEvent<HTMLFormElement>) => {
@@ -133,14 +138,14 @@ export default function Navbar() {
         )}
       </div>
 
-      {/* ডেস্কটপ নেভিগেশন বার (মাঝ বরাবর সাজানো বিভাগসমূহ) */}
+      {/* ডেস্কটপ নেভিগেশন বার (পিসিতে বাম পাশ থেকে সাজানো বিভাগসমূহ) */}
       <nav className="hidden lg:block border-t border-gray-100 bg-white">
         <div className="max-w-7xl mx-auto px-4">
-          <ul className="flex items-center justify-center gap-1 overflow-x-auto">
+          <ul className="flex items-center justify-start gap-6 xl:gap-7 overflow-x-auto">
             <li>
               <Link
                 href="/"
-                className={`block px-3.5 py-2.5 text-sm font-semibold border-b-2 transition-colors whitespace-nowrap ${
+                className={`block py-2.5 text-sm font-semibold border-b-2 transition-colors whitespace-nowrap ${
                   pathname === '/'
                     ? 'text-red-600 border-red-600'
                     : 'text-gray-700 border-transparent hover:text-red-600'
@@ -155,7 +160,7 @@ export default function Navbar() {
                 <li key={cat.slug}>
                   <Link
                     href={`/category/${cat.slug}`}
-                    className={`block px-3.5 py-2.5 text-sm font-semibold border-b-2 transition-colors whitespace-nowrap ${
+                    className={`block py-2.5 text-sm font-semibold border-b-2 transition-colors whitespace-nowrap ${
                       isActive
                         ? 'text-red-600 border-red-600'
                         : 'text-gray-700 border-transparent hover:text-red-600'

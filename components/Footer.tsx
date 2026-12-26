@@ -1,8 +1,18 @@
+'use client';
+
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { Mail, MapPin } from 'lucide-react';
 import { categories } from '@/data/news';
 
 export default function Footer() {
+  const pathname = usePathname();
+
+  // স্টুডিও পেজে ওয়েবসাইটের ফুটার লুকিয়ে রাখা
+  if (pathname?.startsWith('/studio')) {
+    return null;
+  }
+
   const currentYear = new Intl.NumberFormat('bn-BD', { useGrouping: false }).format(
     new Date().getFullYear()
   );
@@ -20,7 +30,7 @@ export default function Footer() {
               সত্য, নিরপেক্ষ ও বস্তুনিষ্ঠ সংবাদ পরিবেশনায় প্রতিশ্রুতিবদ্ধ বাংলা অনলাইন নিউজ পোর্টাল।
             </p>
 
-            {/* সোশ্যাল মিডিয়া লিংক (নিজের পেজের লিংক পরে বসিয়ে নিতে পারবেন) */}
+            {/* সোশ্যাল মিডিয়া লিংক */}
             <div className="mt-4 flex items-center gap-3">
               <a
                 href="https://facebook.com"
@@ -96,7 +106,7 @@ export default function Footer() {
 
         {/* নিচের কপিরাইট ও ডেভেলপার ক্রেডিট */}
         <div className="mt-8 pt-6 border-t border-gray-200 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs sm:text-sm text-gray-500">
-          <p>© {currentYear} প্রতিবেদন২৪ — সর্বস্বত্ব সংরক্ষিত।</p>
+          <p suppressHydrationWarning>© {currentYear} প্রতিবেদন২৪ — সর্বস্বত্ব সংরক্ষিত।</p>
           <p>
             Developed by{' '}
             <a
